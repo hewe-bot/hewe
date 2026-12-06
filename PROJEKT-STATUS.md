@@ -26,13 +26,19 @@ Eine App, die Homepages (und idealerweise Facebook-Seiten) laufend auf neue News
 - [x] Lokal getestet: 20 Beiträge erkannt, zweiter Lauf „keine neuen" (Duplikatserkennung funktioniert)
 - [x] Alles gepusht auf den Standard-Branch `vibe/news-monitor-6a28bc`
 
+## Fehler-Protokoll (gelöst) 🔧
+
+- **Lauf #1/#2 rot (06.12.):** Crawler versuchte beim Erstlauf schon eine Mail zu senden (Code-Bug, behoben) UND Gmail brach den SMTP-Login ab (`SMTPServerDisconnected` bei AUTH). Behoben: Bug gefixt, SMTP_PASS wird automatisch von Leerzeichen befreit, klare Fehlermeldungen ergänzt, neuer Workflow **Test-E-Mail** (`test-mail.yml`) zum Prüfen der Zugangsdaten.
+- Nächster Schritt: Nutzer drückt erneut **Run workflow** (sollte jetzt grün sein) und danach **Test-E-Mail** zum Verifizieren des App-Passworts.
+
 ## Offen / Nächste Schritte ⬜
 
 - [ ] **Vom Nutzer:** GitHub-Secrets anlegen (*Settings → Secrets and variables → Actions*): `SMTP_HOST` (z.B. `smtp.gmail.com`), `SMTP_PORT` (587), `SMTP_USER`, `SMTP_PASS` (Gmail-App-Passwort), `SMTP_FROM`, `MAIL_TO`
 - [ ] **Vom Nutzer:** Eigene Quellen in `sources.yaml` eintragen (Beispiele ersetzen)
 - [ ] **Vom Nutzer:** Ersten Workflow-Lauf starten (*Actions → News-Monitor → Run workflow*)
 - [ ] **Vom Nutzer (optional):** Standard-Branch in GitHub unter *Settings → Branches* in `main` umbenennen (war technisch nicht möglich, da das Repo leer war und GitHub den ersten Branch als Standard übernimmt; die App läuft auch so)
-- [ ] **KI:** Ersten Workflow-Lauf überwachen und Fehler beheben, sobald Secrets stehen
+- [x] **KI:** Workflow-Läufe überwacht, Fehler analysiert und behoben (siehe Fehler-Protokoll)
+- [ ] **Vom Nutzer:** „Run workflow" erneut drücken + „Test-E-Mail" starten, grün bestätigen
 - [ ] Ideen für später: Facebook-Unterstützung prüfen (RSS-Bridge), Test-Modus, mehrere Empfänger
 
 ## Technische Randnotizen
