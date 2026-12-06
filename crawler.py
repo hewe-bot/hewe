@@ -167,7 +167,7 @@ def check_source(source, state_entry, allow_all_new):
 def send_email(subject, text):
     host = os.environ.get("SMTP_HOST", "").strip()
     user = os.environ.get("SMTP_USER", "").strip()
-    password = os.environ.get("SMTP_PASS", "").strip().replace(" ", "")
+    password = "".join(os.environ.get("SMTP_PASS", "").split())
     mail_from = os.environ.get("SMTP_FROM", "").strip() or user
     mail_to = os.environ.get("MAIL_TO", "").strip()
 
