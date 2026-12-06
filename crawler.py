@@ -145,6 +145,7 @@ def check_source(source, state_entry, allow_all_new):
 
     seen = state_entry.setdefault("seen", [])
     seen_set = set(seen)
+    first_run = len(seen) == 0
     fresh = []
     for item in items:
         iid = item_id(item["link"], item["title"])
@@ -153,22 +154,22 @@ def check_source(source, state_entry, allow_all_new):
         item["id"] = iid
         fresh.append(item)
 
-    if fresh and not allow_all_new:
+    if fresh:
         for item in fresh:
             seen_set.add(item["id"])
         seen[:] = (seen + [i["id"] for i in fresh])[-MAX_SEEN_PER_SOURCE:]
-    elif fresh:
-        seen[:] = [i["id"] for i in fresh][-MAX_SEEN_PER_SOURCE:]
+        if first_run and not allow_all_new:
+            return []
 
     return fresh[:MAX_ITEMS_PER_SOURCE]
 
 
 def send_email(subject, text):
-    host = os.environ.get("SMTP_HOST", "")
-    user = os.environ.get("SMTP_USER", "")
-    password = os.environ.get("SMTP_PASS", "")
-    mail_from = os.environ.get("SMTP_FROM") or user
-    mail_to = os.environ.get("MAIL_TO", "")
+    host = os.environ.get("SMTP_HOST", "").strip()
+    user = os.environ.get("SMTP_USER", "").strip()
+    password = os.environ.get("SMTP_PASS", "").strip().replace(" ", "")
+    mail_from = os.environ.get("SMTP_FROM", "").strip() or user
+    mail_to = os.environ.get("MAIL_TO", "").strip()
 
     if not all([host, user, password, mail_to]):
         log.warning(
@@ -186,10 +187,25 @@ def send_email(subject, text):
     msg.set_content(text)
 
     port = int(os.environ.get("SMTP_PORT", "587"))
-    with smtplib.SMTP(host, port, timeout=30) as smtp:
-        smtp.starttls()
-        smtp.login(user, password)
-        smtp.send_message(msg)
+    try:
+        with smtplib.SMTP(host, port, timeout=30) as smtp:
+            smtp.starttls()
+            smtp.login(user, password)
+            smtp.send_message(msg)
+    except smtplib.SMTPAuthenticationError as exc:
+        log.error(
+            "Gmail hat den Login abgelehnt: Prüfe SMTP_USER und SMTP_PASS – "
+            "es muss ein App-Passwort sein (16 Zeichen, nicht das normale Gmail-Passwort). (%s)",
+            exc,
+        )
+        raise
+    except smtplib.SMTPServerDisconnected as exc:
+        log.error(
+            "Verbindung beim Login unerwartet getrennt: Prüfe SMTP_PASS "
+            "(App-Passwort ohne Leerzeichen, kein Zeilenumbruch im Secret). (%s)",
+            exc,
+        )
+        raise
     log.info("E-Mail gesendet an %s", mail_to)
     return True
 
