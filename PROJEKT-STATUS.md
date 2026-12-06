@@ -1,4 +1,4 @@
-# Projekt-Status – hewe-bot (Stand: 06.12.2026)
+# Projekt-Status – hewe-bot (Stand: 06.12.2026, abends)
 
 > Diese Datei speichert unseren Arbeitsstand, damit wir jederzeit hier weitesteigen.
 > Einfach der KI sagen: **„Steig beim hewe-bot wieder ein"** – sie liest diese Datei + README und macht weiter.
@@ -16,7 +16,13 @@ Eine App, die Homepages (und idealerweise Facebook-Seiten) laufend auf neue News
 5. **Facebook-Einschränkung (bekannt, akzeptiert):** Facebook blockiert das Auslesen ohne Login. Lösung: stattdessen die Homepage der Organisation eintragen, oder selbst gehostete [RSS-Bridge](https://rss-bridge.org) nutzen. Der Crawler ist offen für spätere Erweiterungen.
 6. **Erster Lauf ohne Mail-Flut:** Beim allerersten Lauf werden alle aktuellen Beiträge nur als „bekannt" markiert (`FIRST_RUN_EMAIL=0`), damit nicht 50 alte Meldungen ankommen.
 
-## Erledigt ✅
+## Erledigt ✅ (Update: 06.12. abends)
+
+- [x] **Nutzer hat alle 6 GitHub-Secrets angelegt** (SMTP_HOST, SMTP_PORT, SMTP_USER=hewe222x@gmail.com, SMTP_PASS, SMTP_FROM, MAIL_TO=hewe222x@gmail.com)
+- [x] **News-Monitor-Lauf #3 GRÜN** – Erstlauf hat heise + Tagesschau als „bekannt" markiert, state.json automatisch committet („Prüfstand aktualisiert, 16:18 UTC")
+- [x] Bot läuft jetzt **stündlich automatisch** per Cron (jede volle Stunde)
+- [x] Fehler-Debugging: Läufe #1/#2 rot → Code-Bug (Erstlauf wollte schon mailen) behoben, SMTP-Passwort-Bereinigung verschärft (alle Leerzeichen/Zeilenumbrüche werden entfernt)
+- [x] Neuer Workflow **Test-E-Mail** (`test-mail.yml` + `test_mail.py`) mit Diagnose-Ausgabe: prüft vorab Host/Port/Adresse/Passwortlänge (16 Zeichen erwartet) und nennt Klartext-Hinweise, was im Secret falsch ist
 
 - [x] Repository geklont, leer vorgefunden (hewe-bot/hewe)
 - [x] `crawler.py` – RSS automatisch erkannt, sonst HTML-Link/Titel-Auslesen; Digest-Mail; Doppelerkennung
@@ -26,10 +32,13 @@ Eine App, die Homepages (und idealerweise Facebook-Seiten) laufend auf neue News
 - [x] Lokal getestet: 20 Beiträge erkannt, zweiter Lauf „keine neuen" (Duplikatserkennung funktioniert)
 - [x] Alles gepusht auf den Standard-Branch `vibe/news-monitor-6a28bc`
 
-## Fehler-Protokoll (gelöst) 🔧
+## Fehler-Protokoll 🔧
 
-- **Lauf #1/#2 rot (06.12.):** Crawler versuchte beim Erstlauf schon eine Mail zu senden (Code-Bug, behoben) UND Gmail brach den SMTP-Login ab (`SMTPServerDisconnected` bei AUTH). Behoben: Bug gefixt, SMTP_PASS wird automatisch von Leerzeichen befreit, klare Fehlermeldungen ergänzt, neuer Workflow **Test-E-Mail** (`test-mail.yml`) zum Prüfen der Zugangsdaten.
-- Nächster Schritt: Nutzer drückt erneut **Run workflow** (sollte jetzt grün sein) und danach **Test-E-Mail** zum Verifizieren des App-Passworts.
+- **Lauf #1/#2 rot (06.12. 16:12/16:15):** Crawler versuchte beim Erstlauf schon eine Mail zu senden (Code-Bug, behoben) UND Gmail brach den SMTP-Login ab (`SMTPServerDisconnected` bei AUTH). Behoben: Bug gefixt, SMTP_PASS-Bereinigung verschärft, klare Fehlermeldungen ergänzt.
+- **Lauf #3 GRÜN (16:18):** Erstlauf ok, state.json committet.
+- **Test-E-Mail 2× rot (16:24):** Gmail trennt Verbindung beim Login-Versuch (`Connection unexpectedly closed` bei AUTH). Ursache sehr wahrscheinlich: In Secret `SMTP_PASS` steht kein gültiges 16-stelliges App-Passwort (z.B. normales Gmail-Passwort, falsch kopiert oder veraltet). Diagnose-Skript zeigt ab jetzt im Log genau, welches Secret abweicht.
+- **Lösungsweg:** Neues App-Passwort unter myaccount.google.com/apppasswords erstellen (2-Faktor muss aktiv sein) → nur Secret `SMTP_PASS` aktualisieren (Stift-Symbol) → Test-E-Mail erneut starten.
+- **Git-Hinweis:** Workflow committet state.json regelmäßig → vor eigenem Push `git pull --rebase` nötig.
 
 ## Offen / Nächste Schritte ⬜
 
@@ -38,7 +47,8 @@ Eine App, die Homepages (und idealerweise Facebook-Seiten) laufend auf neue News
 - [ ] **Vom Nutzer:** Ersten Workflow-Lauf starten (*Actions → News-Monitor → Run workflow*)
 - [ ] **Vom Nutzer (optional):** Standard-Branch in GitHub unter *Settings → Branches* in `main` umbenennen (war technisch nicht möglich, da das Repo leer war und GitHub den ersten Branch als Standard übernimmt; die App läuft auch so)
 - [x] **KI:** Workflow-Läufe überwacht, Fehler analysiert und behoben (siehe Fehler-Protokoll)
-- [ ] **Vom Nutzer:** „Run workflow" erneut drücken + „Test-E-Mail" starten, grün bestätigen
+- [ ] **Vom Nutzer:** SMTP_PASS prüfen/erneuern (16-stelliges App-Passwort) → dann **Test-E-Mail** starten bis GRÜN → Test-Mail in hewe222x@gmail.com (auch Spam-Ordner!)
+- [ ] **Danach:** Eigene Wunsch-Homepages in `sources.yaml` eintragen (Beispiele heise/Tagesschau ersetzen oder ergänzen) – Nutzer wollte Seiten nennen, KI trägt sie ein
 - [ ] Ideen für später: Facebook-Unterstützung prüfen (RSS-Bridge), Test-Modus, mehrere Empfänger
 
 ## Technische Randnotizen
