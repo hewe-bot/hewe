@@ -1,0 +1,53 @@
+name: News-Monitor
+
+on:
+  schedule:
+    - cron: "0 * * * *" # jede Stunde zur vollen Stunde
+  workflow_dispatch: # manuell startbar über den "Actions"-Tab
+
+permissions:
+  contents: write
+
+concurrency:
+  group: news-monitor
+  cancel-in-progress: false
+
+jobs:
+  check-news:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Code auschecken
+        uses: actions/checkout@v4
+
+      - name: Python einrichten
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Abhängigkeiten installieren
+        run: pip install -r requirements.txt
+
+      - name: Quellen prüfen
+        env:
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          SMTP_FROM: ${{ secrets.SMTP_FROM }}
+          MAIL_TO: ${{ secrets.MAIL_TO }}
+          FIRST_RUN_EMAIL: "0"
+        run: python crawler.py
+
+      - name: Prüfstand speichern (Arbeitsstand)
+        run: |
+          git config user.name "hewe-bot"
+          git config user.email "hewe-bot@users.noreply.github.com"
+          git add state.json
+          if git diff --cached --quiet; then
+            echo "Keine Änderung am Prüfstand."
+          else
+            git commit -m "Prüfstand aktualisiert ($(date -u +'%Y-%m-%d %H:%M UTC'))"
+            git pull --rebase --autostash origin ${{ github.ref_name }}
+            git push origin HEAD:${{ github.ref_name }}
+          fi

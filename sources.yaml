@@ -1,0 +1,22 @@
+# Hier trägst du die Webseiten ein, die überwacht werden sollen.
+# Du kannst diese Datei auch direkt auf dem Handy unter github.com bearbeiten:
+#   -> sources.yaml öffnen -> Stift-Symbol -> bearbeiten -> "Commit changes"
+#
+# Eine Quelle sieht so aus:
+#
+#   - name: Meine Lieblingsseite
+#     url: https://www.example.com
+#     # type ist optional. Mögliche Werte:
+#     #   auto  = automatisch erkennen (Standard, empfohlen)
+#     #   rss   = Seite hat einen News-Feed (Blog, Zeitung ...)
+#     #   html  = normale Webseite, Links/Titel werden ausgelesen
+#
+# Beispiel-Quellen zum Testen – einfach ersetzen oder löschen:
+
+- name: heise online
+  url: https://www.heise.de/newsticker/heise-atom.xml
+  type: rss
+
+- name: Tagesschau
+  url: https://www.tagesschau.de/index~rss2.xml
+  type: rss
