@@ -1,6 +1,13 @@
-# Projekt-Status – hewe-bot (Stand: 07.12.2026, 15:50 UTC)
+# Projekt-Status – hewe-bot (Stand: 07.12.2026, 16:05 UTC)
 
-> **Neu (15:50 UTC):** Ursache der roten Läufe gefunden! SMTP_PASS ist inzwischen korrekt (16 Zeichen, alle Diagnose-Prüfungen grün) – aber Gmail bricht den STARTTLS-Login auf Port 587 von GitHub-Actions-Runnern aus regelmäßig mitten im Login ab ("Connection unexpectedly closed", bekanntes Problem bei Datacenter-IPs). **Fix eingebaut:** Crawler nutzt jetzt Port 465 mit implizitem TLS (SMTP_SSL) als Standard und macht bei 587-Abbruch automatisch einen 465-Retry. Empfehlung: Secret `SMTP_PORT` auf `465` ändern, dann *Test-E-Mail* starten.
+> **Neu (16:05 UTC) – URSACHE ENDGÜLTIG GEFUNDEN:** Die neue **IMAP-Gegenprobe** in `test_mail.py` (Lauf 15:56:59 UTC) liefert ein klares Ergebnis: Google antwortet beim IMAP-Login mit `[AUTHENTICATIONFAILED] Invalid credentials` → **das Passwort im Secret `SMTP_PASS` ist ungültig** (16 Zeichen, aber kein gültiges App-Passwort). Kein Netz-/Port-Problem. **Einziger nötiger Schritt (Nutzer):** unter https://myaccount.google.com/apppasswords ein NEUES App-Passwort erstellen (2-Faktor muss aktiv sein), komplett OHNE Leerzeichen ins Secret `SMTP_PASS` kopieren (Stift-Symbol), dann *Actions → Test-E-Mail → Run workflow*. Port 465 im Secret `SMTP_PORT` ist empfohlen, aber zweitrangig.
+
+> **Vorhergehend (15:50 UTC):** Ursache der roten Läufe gefunden! SMTP_PASS ist inzwischen korrekt (16 Zeichen, alle Diagnose-Prüfungen grün) – aber Gmail bricht den STARTTLS-Login auf Port 587 von GitHub-Actions-Runnern aus regelmäßig mitten im Login ab ("Connection unexpectedly closed", bekanntes Problem bei Datacenter-IPs). **Fix eingebaut:** Crawler nutzt jetzt Port 465 mit implizitem TLS (SMTP_SSL) als Standard und macht bei 587-Abbruch automatisch einen 465-Retry. Empfehlung: Secret `SMTP_PORT` auf `465` ändern, dann *Test-E-Mail* starten.
+
+## Wiedereinstieg 07.12., 16:05 UTC 🔁
+
+- Test-E-Mail 15:56:59 UTC ausgewertet: **IMAP-Gegenprobe = `Invalid credentials`** → `SMTP_PASS` enthält definitiv kein gültiges App-Passwort. Damit ist die Port-Frage (587 vs. 465) vom Tisch – erst muss das Passwort stimmen.
+- Der Nutzer muss das App-Passwort neu erstellen und ins Secret eintragen; danach Test-E-Mail starten. Keine Code-Änderung nötig.
 
 ## Wiedereinstieg 07.12., 15:50 UTC 🔁
 
