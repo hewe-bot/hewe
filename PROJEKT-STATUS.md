@@ -9,6 +9,7 @@
 - Recherche (u.a. GitHub-PR zu identischem Symptom): Der Plaintext-587/STARTTLS-Handshake wird von Gmail bei Datacenter-Runnern oft abgebrochen; Port 465 (SMTP_SSL) funktioniert zuverlässig.
 - **Von der KI erledigt:** `crawler.py` sendet jetzt über SMTP_SSL (465, neuer Standard) mit automatischem 465-Fallback falls 587 abbricht; `test_mail.py` empfiehlt 465 und warnt bei 587; README aktualisiert.
 - **Nächster Schritt (Nutzer):** Optional Secret `SMTP_PORT` auf `465` setzen, dann *Actions → Test-E-Mail → Run workflow* – oder einfach den nächsten Stundencron abwarten (Fallback greift auch ohne Secret-Änderung).
+- **16:00 UTC:** Test-Läufe 15:51/15:54 UTC weiterhin rot – Port 465 (SMTP_SSL) wurde bereits genutzt und Gmail trennt trotzdem beim AUTH. Neue Diagnose in `test_mail.py` eingebaut: **IMAP-Gegenprobe** (imap.gmail.com) liefert eine eindeutige Antwort, ob das App-Passwort gültig ist ("Invalid credentials" = Passwort falsch), plus Schritt-für-Schritt-SMTP-Test (Begrüßung → TLS → Login) und Hinweis auf blockierte Sicherheitsereignisse im Google-Konto. Nutzer bitte *Test-E-Mail* erneut starten und Log lesen.
 > Diese Datei speichert unseren Arbeitsstand, damit wir jederzeit hier weitesteigen.
 > Einfach der KI sagen: **„Steig beim hewe-bot wieder ein"** – sie liest diese Datei + README und macht weiter.
 

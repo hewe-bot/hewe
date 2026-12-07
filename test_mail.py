@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
-"""Sendet eine Test-E-Mail und prüft vorher die SMTP-Einstellungen."""
+"""Sendet eine Test-E-Mail und prüft vorher SMTP- und IMAP-Zugang genau."""
 
+import imaplib
 import logging
 import os
+import smtplib
 import sys
+import time
 
 from crawler import send_email
 
@@ -19,9 +22,81 @@ def mask_address(addr):
     return f"{shown}@{domain}"
 
 
+def check_imap(user, password):
+    """Gegenprobe über IMAP: zeigt eindeutig, ob das Passwort selbst gültig ist."""
+    log.info("Gegenprobe: IMAP-Login bei imap.gmail.com (zeigt, ob das Passwort gültig ist) ...")
+    try:
+        conn = imaplib.IMAP4_SSL("imap.gmail.com", 993)
+        conn.login(user, password)
+        conn.logout()
+    except imaplib.IMAP4.error as exc:
+        message = str(exc)
+        if "AUTHENTICATIONFAILED" in message or "Invalid credentials" in message:
+            log.error(
+                "  ERGEBNIS: Passwort UNGÜLTIG. Google sagt beim IMAP-Login: %s",
+                message[:200],
+            )
+            log.error(
+                "  → SMTP_PASS ist kein gültiges App-Passwort: unter "
+                "myaccount.google.com/apppasswords ein NEUES App-Passwort erstellen "
+                "(Typ 'Mail'), komplett ohne Leerzeichen ins Secret kopieren."
+            )
+            return False
+        log.warning("  IMAP-Antwort: %s", message[:200])
+        return None
+    except Exception as exc:
+        log.warning("  IMAP nicht erreichbar (%s) – überspringe Gegenprobe.", exc)
+        return None
+    log.info("  ERGEBNIS: Passwort ist GÜLTIG (IMAP-Login erfolgreich).")
+    return True
+
+
+def check_smtp(host, port, user, password, use_ssl):
+    label = "SMTP_SSL (implizites TLS)" if use_ssl else "STARTTLS"
+    log.info("SMTP-Test: %s:%d (%s) ...", host, port, label)
+    try:
+        if use_ssl:
+            smtp = smtplib.SMTP_SSL(host, port, timeout=30)
+        else:
+            smtp = smtplib.SMTP(host, port, timeout=30)
+    except Exception as exc:
+        log.error("  Verbindungsaufbau fehlgeschlagen: %s", exc)
+        return False
+    with smtp:
+        try:
+            code, _ = smtp.noop()
+            log.info("  Server-Begrüßung OK (%s)", code)
+            if not use_ssl:
+                code, _ = smtp.starttls()
+                smtp.ehlo()
+                log.info("  STARTTLS OK (%s)", code)
+            code, _ = smtp.noop()
+            log.info("  Verschlüsselte Verbindung steht (NOOP %s)", code)
+            smtp.login(user, password)
+        except smtplib.SMTPAuthenticationError as exc:
+            log.error(
+                "  Google hat die Zugangsdaten ABGELEHNT: (%s) %s",
+                exc.smtp_code,
+                exc.smtp_error.decode("utf-8", errors="replace")[:200],
+            )
+            return False
+        except smtplib.SMTPServerDisconnected:
+            log.error(
+                "  Google hat die Verbindung beim Login GESCHLOSSEN (ohne Fehlermeldung). "
+                "Das passiert, wenn Google Logins aus Rechenzentren (GitHub Actions) "
+                "vorsorglich blockiert – kein Code- oder Passwort-Formatproblem."
+            )
+            return False
+        except Exception as exc:
+            log.error("  Fehlgeschlagen: %s", exc)
+            return False
+    log.info("  Login erfolgreich!")
+    return True
+
+
 def main():
     host = os.environ.get("SMTP_HOST", "").strip()
-    port = os.environ.get("SMTP_PORT", "587").strip()
+    port = os.environ.get("SMTP_PORT", "465").strip()
     user = os.environ.get("SMTP_USER", "").strip()
     password = "".join(os.environ.get("SMTP_PASS", "").split())
     to = os.environ.get("MAIL_TO", "").strip()
@@ -38,11 +113,6 @@ def main():
         problems.append("SMTP_HOST sollte für Gmail genau 'smtp.gmail.com' sein.")
     if port not in ("465", "587"):
         problems.append("SMTP_PORT sollte für Gmail '465' sein (oder '587').")
-    if port == "587":
-        log.warning(
-            "SMTP_PORT = 587 (STARTTLS) wird von GitHub-Actions-Runnern her oft von Gmail "
-            "abgebrochen – empfohlen ist SMTP_PORT = 465 (SMTP_SSL)."
-        )
     if user != to:
         problems.append("SMTP_USER und MAIL_TO sollten bei Gmail beide deine Adresse sein.")
     if len(password) != 16:
@@ -53,6 +123,27 @@ def main():
     for problem in problems:
         log.error("Prüfe: %s", problem)
     if problems:
+        return 1
+
+    imap_ok = check_imap(user, password)
+    if imap_ok is False:
+        return 1
+
+    port_num = int(port)
+    ok = check_smtp(host, port_num, user, password, use_ssl=(port_num == 465))
+    if not ok and port_num != 465:
+        log.info("Zweiter Versuch über Port 465 (SMTP_SSL) ...")
+        time.sleep(2)
+        ok = check_smtp(host, 465, user, password, use_ssl=True)
+    if not ok and imap_ok is True:
+        log.error(
+            "Passwort ist korrekt, aber Google blockiert den SMTP-Login aus GitHub Actions. "
+            "Prüfe unter myaccount.google.com → Sicherheit → 'Sicherheitsereignisse', "
+            "ob Google Anmeldeversuche blockiert hat, und bestätige sie dort. "
+            "Danach diesen Test erneut starten."
+        )
+        return 1
+    if not ok:
         return 1
 
     ok = send_email(
