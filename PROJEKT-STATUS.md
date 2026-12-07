@@ -1,4 +1,4 @@
-# Projekt-Status – hewe-bot (Stand: 06.12.2026, abends)
+# Projekt-Status – hewe-bot (Stand: 07.12.2026, nachmittags)
 
 > Diese Datei speichert unseren Arbeitsstand, damit wir jederzeit hier weitesteigen.
 > Einfach der KI sagen: **„Steig beim hewe-bot wieder ein"** – sie liest diese Datei + README und macht weiter.
@@ -32,12 +32,19 @@ Eine App, die Homepages (und idealerweise Facebook-Seiten) laufend auf neue News
 - [x] Lokal getestet: 20 Beiträge erkannt, zweiter Lauf „keine neuen" (Duplikatserkennung funktioniert)
 - [x] Alles gepusht auf den Standard-Branch `vibe/news-monitor-6a28bc`
 
+## Wiedereinstieg 07.12. 🔁
+
+- Alle stündlichen News-Monitor-Läufe von heute (00:00–14:27 UTC, 8+ Läufe) weiterhin **ROT** mit identischem Fehler: `SMTPServerDisconnected: Connection unexpectedly closed` beim SMTP-Login (`smtp.login` in crawler.py). Crawler selbst arbeitet korrekt – es liegt weiterhin am Secret `SMTP_PASS`.
+- Test-E-Mail konnte von der KI diesmal **nicht gestartet** werden (GitHub-Token ohne Berechtigung für workflow_dispatch, HTTP 403). Start bitte manuell: *Actions → Test-E-Mail → Run workflow*.
+- **Blocker unverändert nutzerseitig:** gültiges 16-stelliges Gmail-App-Passwort in Secret `SMTP_PASS` eintragen (myaccount.google.com/apppasswords, 2-Faktor muss aktiv sein), dann Test-E-Mail starten.
+
 ## Fehler-Protokoll 🔧
 
 - **Lauf #1/#2 rot (06.12. 16:12/16:15):** Crawler versuchte beim Erstlauf schon eine Mail zu senden (Code-Bug, behoben) UND Gmail brach den SMTP-Login ab (`SMTPServerDisconnected` bei AUTH). Behoben: Bug gefixt, SMTP_PASS-Bereinigung verschärft, klare Fehlermeldungen ergänzt.
 - **Lauf #3 GRÜN (16:18):** Erstlauf ok, state.json committet.
 - **Test-E-Mail 2× rot (16:24):** Gmail trennt Verbindung beim Login-Versuch (`Connection unexpectedly closed` bei AUTH). Ursache sehr wahrscheinlich: In Secret `SMTP_PASS` steht kein gültiges 16-stelliges App-Passwort (z.B. normales Gmail-Passwort, falsch kopiert oder veraltet). Diagnose-Skript zeigt ab jetzt im Log genau, welches Secret abweicht.
 - **Lösungsweg:** Neues App-Passwort unter myaccount.google.com/apppasswords erstellen (2-Faktor muss aktiv sein) → nur Secret `SMTP_PASS` aktualisieren (Stift-Symbol) → Test-E-Mail erneut starten.
+- **07.12. ganztägig rot (alle Stundencrons):** gleicher SMTP-Login-Fehler – `SMTP_PASS` wurde noch nicht durch ein gültiges App-Passwort ersetzt. Kein Code-Problem: Der Crawler findet Beiträge und läuft bis zum Mailversand durch.
 - **Git-Hinweis:** Workflow committet state.json regelmäßig → vor eigenem Push `git pull --rebase` nötig.
 
 ## Offen / Nächste Schritte ⬜
