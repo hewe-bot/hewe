@@ -4,6 +4,10 @@
 
 > **Vorhergehend (15:50 UTC):** Ursache der roten Läufe gefunden! SMTP_PASS ist inzwischen korrekt (16 Zeichen, alle Diagnose-Prüfungen grün) – aber Gmail bricht den STARTTLS-Login auf Port 587 von GitHub-Actions-Runnern aus regelmäßig mitten im Login ab ("Connection unexpectedly closed", bekanntes Problem bei Datacenter-IPs). **Fix eingebaut:** Crawler nutzt jetzt Port 465 mit implizitem TLS (SMTP_SSL) als Standard und macht bei 587-Abbruch automatisch einen 465-Retry. Empfehlung: Secret `SMTP_PORT` auf `465` ändern, dann *Test-E-Mail* starten.
 
+## Wiedereinstieg 07.12., 16:20 UTC 🔁
+
+- Test-E-Mail #9 (16:18:48 UTC, vom Nutzer manuell gestartet) weiter rot: IMAP-Gegenprobe erneut `Invalid credentials` → `SMTP_PASS` enthält weiterhin kein gültiges App-Passwort. Nutzer hat vermutlich das Secret noch nicht (korrekt) aktualisiert – Anleitung mit konkreten Schritten (richtiges Google-Konto hewe222x@gmail.com, 2-Faktor, App-Passwort, Secret-Update) gegeben.
+
 ## Wiedereinstieg 07.12., 16:05 UTC 🔁
 
 - Test-E-Mail 15:56:59 UTC ausgewertet: **IMAP-Gegenprobe = `Invalid credentials`** → `SMTP_PASS` enthält definitiv kein gültiges App-Passwort. Damit ist die Port-Frage (587 vs. 465) vom Tisch – erst muss das Passwort stimmen.
