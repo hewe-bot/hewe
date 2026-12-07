@@ -36,8 +36,13 @@ def main():
     problems = []
     if host != "smtp.gmail.com":
         problems.append("SMTP_HOST sollte für Gmail genau 'smtp.gmail.com' sein.")
-    if port not in ("587", "465"):
-        problems.append("SMTP_PORT sollte für Gmail '587' sein.")
+    if port not in ("465", "587"):
+        problems.append("SMTP_PORT sollte für Gmail '465' sein (oder '587').")
+    if port == "587":
+        log.warning(
+            "SMTP_PORT = 587 (STARTTLS) wird von GitHub-Actions-Runnern her oft von Gmail "
+            "abgebrochen – empfohlen ist SMTP_PORT = 465 (SMTP_SSL)."
+        )
     if user != to:
         problems.append("SMTP_USER und MAIL_TO sollten bei Gmail beide deine Adresse sein.")
     if len(password) != 16:

@@ -164,6 +164,18 @@ def check_source(source, state_entry, allow_all_new):
     return fresh[:MAX_ITEMS_PER_SOURCE]
 
 
+def _smtp_send(host, port, user, password, msg):
+    if port == 465:
+        with smtplib.SMTP_SSL(host, port, timeout=30) as smtp:
+            smtp.login(user, password)
+            smtp.send_message(msg)
+    else:
+        with smtplib.SMTP(host, port, timeout=30) as smtp:
+            smtp.starttls()
+            smtp.login(user, password)
+            smtp.send_message(msg)
+
+
 def send_email(subject, text):
     host = os.environ.get("SMTP_HOST", "").strip()
     user = os.environ.get("SMTP_USER", "").strip()
@@ -186,12 +198,20 @@ def send_email(subject, text):
     msg["Date"] = formatdate(localtime=True)
     msg.set_content(text)
 
-    port = int(os.environ.get("SMTP_PORT", "587"))
+    port = int(os.environ.get("SMTP_PORT", "465"))
     try:
-        with smtplib.SMTP(host, port, timeout=30) as smtp:
-            smtp.starttls()
-            smtp.login(user, password)
-            smtp.send_message(msg)
+        try:
+            _smtp_send(host, port, user, password, msg)
+        except smtplib.SMTPServerDisconnected as exc:
+            if port == 465:
+                raise
+            log.warning(
+                "STARTTLS auf Port %d wurde abgebrochen (%s) – "
+                "zweiter Versuch über Port 465 (SMTP_SSL).",
+                port,
+                exc,
+            )
+            _smtp_send(host, 465, user, password, msg)
     except smtplib.SMTPAuthenticationError as exc:
         log.error(
             "Gmail hat den Login abgelehnt: Prüfe SMTP_USER und SMTP_PASS – "
@@ -201,8 +221,8 @@ def send_email(subject, text):
         raise
     except smtplib.SMTPServerDisconnected as exc:
         log.error(
-            "Verbindung beim Login unerwartet getrennt: Prüfe SMTP_PASS "
-            "(App-Passwort ohne Leerzeichen, kein Zeilenumbruch im Secret). (%s)",
+            "Verbindung beim Login unerwartet getrennt (Port 465): "
+            "Prüfe SMTP_PASS (App-Passwort ohne Leerzeichen) und SMTP_USER. (%s)",
             exc,
         )
         raise

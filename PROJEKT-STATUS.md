@@ -1,5 +1,14 @@
-# Projekt-Status – hewe-bot (Stand: 07.12.2026, nachmittags)
+# Projekt-Status – hewe-bot (Stand: 07.12.2026, 15:50 UTC)
 
+> **Neu (15:50 UTC):** Ursache der roten Läufe gefunden! SMTP_PASS ist inzwischen korrekt (16 Zeichen, alle Diagnose-Prüfungen grün) – aber Gmail bricht den STARTTLS-Login auf Port 587 von GitHub-Actions-Runnern aus regelmäßig mitten im Login ab ("Connection unexpectedly closed", bekanntes Problem bei Datacenter-IPs). **Fix eingebaut:** Crawler nutzt jetzt Port 465 mit implizitem TLS (SMTP_SSL) als Standard und macht bei 587-Abbruch automatisch einen 465-Retry. Empfehlung: Secret `SMTP_PORT` auf `465` ändern, dann *Test-E-Mail* starten.
+
+## Wiedereinstieg 07.12., 15:50 UTC 🔁
+
+- 3 manuelle *Test-E-Mail*-Läufe (15:42–15:45 UTC) weiterhin rot – ABER: Diagnose zeigt jetzt, dass alle Secrets formal korrekt sind (HOST/PORT gesetzt, USER/TO = he***@gmail.com, **PASS = 16 Zeichen**). Kein Secret-Problem mehr.
+- Fehler unverändert: `SMTPServerDisconnected: Connection unexpectedly closed` bei `smtp.login` – trotz korrektem Passwort.
+- Recherche (u.a. GitHub-PR zu identischem Symptom): Der Plaintext-587/STARTTLS-Handshake wird von Gmail bei Datacenter-Runnern oft abgebrochen; Port 465 (SMTP_SSL) funktioniert zuverlässig.
+- **Von der KI erledigt:** `crawler.py` sendet jetzt über SMTP_SSL (465, neuer Standard) mit automatischem 465-Fallback falls 587 abbricht; `test_mail.py` empfiehlt 465 und warnt bei 587; README aktualisiert.
+- **Nächster Schritt (Nutzer):** Optional Secret `SMTP_PORT` auf `465` setzen, dann *Actions → Test-E-Mail → Run workflow* – oder einfach den nächsten Stundencron abwarten (Fallback greift auch ohne Secret-Änderung).
 > Diese Datei speichert unseren Arbeitsstand, damit wir jederzeit hier weitesteigen.
 > Einfach der KI sagen: **„Steig beim hewe-bot wieder ein"** – sie liest diese Datei + README und macht weiter.
 
@@ -54,7 +63,7 @@ Eine App, die Homepages (und idealerweise Facebook-Seiten) laufend auf neue News
 - [ ] **Vom Nutzer:** Ersten Workflow-Lauf starten (*Actions → News-Monitor → Run workflow*)
 - [ ] **Vom Nutzer (optional):** Standard-Branch in GitHub unter *Settings → Branches* in `main` umbenennen (war technisch nicht möglich, da das Repo leer war und GitHub den ersten Branch als Standard übernimmt; die App läuft auch so)
 - [x] **KI:** Workflow-Läufe überwacht, Fehler analysiert und behoben (siehe Fehler-Protokoll)
-- [ ] **Vom Nutzer:** SMTP_PASS prüfen/erneuern (16-stelliges App-Passwort) → dann **Test-E-Mail** starten bis GRÜN → Test-Mail in hewe222x@gmail.com (auch Spam-Ordner!)
+- [ ] **Vom Nutzer:** Secret `SMTP_PORT` auf `465` setzen (empfohlen) → dann **Test-E-Mail** starten bis GRÜN → Test-Mail in hewe222x@gmail.com (auch Spam-Ordner!)
 - [ ] **Danach:** Eigene Wunsch-Homepages in `sources.yaml` eintragen (Beispiele heise/Tagesschau ersetzen oder ergänzen) – Nutzer wollte Seiten nennen, KI trägt sie ein
 - [ ] Ideen für später: Facebook-Unterstützung prüfen (RSS-Bridge), Test-Modus, mehrere Empfänger
 

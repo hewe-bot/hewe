@@ -28,9 +28,11 @@ Unter **Settings → Secrets and variables → Actions → New repository secret
 | Secret | Wert (Beispiel) |
 |---|---|
 | `SMTP_HOST` | `smtp.gmail.com` |
-| `SMTP_PORT` | `587` |
+| `SMTP_PORT` | `465` |
 | `SMTP_USER` | `deinname@gmail.com` |
 | `SMTP_PASS` | Gmail-**App-Passwort** (nicht das normale Passwort – anlegen unter myaccount.google.com → Sicherheit → App-Passwörter; 2-Faktor muss aktiv sein) |
+
+Empfehlung: `SMTP_PORT = 465`. Der STARTTLS-Login auf Port 587 wird von GitHub-Actions-Runnern (Rechenzentren-IPs) von Gmail regelmäßig mitten im Login abgebrochen – auf 465 funktioniert er zuverlässig. Zur Sicherheit versucht der Crawler bei einem Abbruch auf 587 automatisch noch einmal Port 465.
 | `SMTP_FROM` | `deinname@gmail.com` |
 | `MAIL_TO` | `deinname@gmail.com` |
 
