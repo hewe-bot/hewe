@@ -1,8 +1,17 @@
-# Projekt-Status – hewe-bot (Stand: 07.12.2026, 16:05 UTC)
+# Projekt-Status – hewe-bot (Stand: 07.12.2026, 16:35 UTC)
 
-> **Neu (16:05 UTC) – URSACHE ENDGÜLTIG GEFUNDEN:** Die neue **IMAP-Gegenprobe** in `test_mail.py` (Lauf 15:56:59 UTC) liefert ein klares Ergebnis: Google antwortet beim IMAP-Login mit `[AUTHENTICATIONFAILED] Invalid credentials` → **das Passwort im Secret `SMTP_PASS` ist ungültig** (16 Zeichen, aber kein gültiges App-Passwort). Kein Netz-/Port-Problem. **Einziger nötiger Schritt (Nutzer):** unter https://myaccount.google.com/apppasswords ein NEUES App-Passwort erstellen (2-Faktor muss aktiv sein), komplett OHNE Leerzeichen ins Secret `SMTP_PASS` kopieren (Stift-Symbol), dann *Actions → Test-E-Mail → Run workflow*. Port 465 im Secret `SMTP_PORT` ist empfohlen, aber zweitrangig.
+> **Neu (16:35 UTC):** Nutzer hängt aktuell beim **Erstellen des App-Passworts** (Schritt 2/3 der Anleitung). Hilfestellung gegeben: (A) Wenn „App-Passwörter nicht verfügbar“ → erst 2-Stufen-Bestätigung unter myaccount.google.com/signinoptions/twosv im Konto hewe222x@gmail.com aktivieren (SMS genügt), 1–2 Min. warten, dann myaccount.google.com/apppasswords erneut öffnen. (B) Am Handy ggf. im Firefox „Desktop-Site anfordern“. (C) Geht nicht aus der Gmail-App, nur im Browser. Nutzer soll ggf. Screenshot der aktuellen Seite schicken. Sobald das App-Passwort existiert: Secret `SMTP_PASS` komplett ersetzen (Stift-Symbol → Update secret), dann *Actions → Test-E-Mail → Run workflow* – https://github.com/hewe-bot/hewe/actions/workflows/test-mail.yml
+
+> **Zuvor (16:05 UTC) – URSACHE ENDGÜLTIG GEFUNDEN:** URSACHE ENDGÜLTIG GEFUNDEN:** Die neue **IMAP-Gegenprobe** in `test_mail.py` (Lauf 15:56:59 UTC) liefert ein klares Ergebnis: Google antwortet beim IMAP-Login mit `[AUTHENTICATIONFAILED] Invalid credentials` → **das Passwort im Secret `SMTP_PASS` ist ungültig** (16 Zeichen, aber kein gültiges App-Passwort). Kein Netz-/Port-Problem. **Einziger nötiger Schritt (Nutzer):** unter https://myaccount.google.com/apppasswords ein NEUES App-Passwort erstellen (2-Faktor muss aktiv sein), komplett OHNE Leerzeichen ins Secret `SMTP_PASS` kopieren (Stift-Symbol), dann *Actions → Test-E-Mail → Run workflow*. Port 465 im Secret `SMTP_PORT` ist empfohlen, aber zweitrangig.
 
 > **Vorhergehend (15:50 UTC):** Ursache der roten Läufe gefunden! SMTP_PASS ist inzwischen korrekt (16 Zeichen, alle Diagnose-Prüfungen grün) – aber Gmail bricht den STARTTLS-Login auf Port 587 von GitHub-Actions-Runnern aus regelmäßig mitten im Login ab ("Connection unexpectedly closed", bekanntes Problem bei Datacenter-IPs). **Fix eingebaut:** Crawler nutzt jetzt Port 465 mit implizitem TLS (SMTP_SSL) als Standard und macht bei 587-Abbruch automatisch einen 465-Retry. Empfehlung: Secret `SMTP_PORT` auf `465` ändern, dann *Test-E-Mail* starten.
+
+## Wiedereinstieg 07.12., 16:35 UTC 🔁
+
+- Status: Blocker liegt komplett beim App-Passwort. Läufe #7–#9 alle rot mit `Invalid credentials` (IMAP-Gegenprobe beweist ungültiges Passwort in `SMTP_PASS`).
+- KI kann Workflows nicht selbst starten (GitHub-Token: HTTP 403 bei workflow_dispatch) – Nutzer startet Test-E-Mail manuell per Link.
+- Anleitung fürs App-Passwort gegeben (richtiges Google-Konto `hewe222x@gmail.com`, 2-Faktor aktivieren, App-Passwort Typ „Mail“, ohne Leerzeichen ins Secret, dann Test-E-Mail).
+- Nutzer hängt beim Erstellen des App-Passworts → Fälle A/B/C (2-Faktor fehlt / Desktop-Site / Gmail-App reicht nicht) erklärt, warte auf Screenshot oder Rückmeldung.
 
 ## Wiedereinstieg 07.12., 16:20 UTC 🔁
 
